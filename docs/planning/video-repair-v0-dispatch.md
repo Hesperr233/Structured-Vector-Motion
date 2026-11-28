@@ -67,6 +67,8 @@
 
 策划线根据仓库用户在 Codex 中的书面委托，将 `497c08e1057ed1c1cbc6c5cc68af59c9404b4e90` 登记为 R1-002 冻结提案。下表与 [G1 记录](../c-video-repair/g1-freeze.json) 一起定义本轮正式验收。
 
+四份契约文件头部仍标记 DRAFT 是冻结时保留的历史提案状态，冻结状态以 [G1 记录](../c-video-repair/g1-freeze.json) 的 `state: FROZEN` 为准，详见 [G1 冻结状态说明](../c-video-repair/g1-freeze-status.md)。G2 集成状态见 [R1-002 G2 状态记录](../c-video-repair/r1-002-g2-status.md)。
+
 | 字段 | 冻结值 |
 | --- | --- |
 | 契约版本 | `c-video-repair-contract@0.1` |
