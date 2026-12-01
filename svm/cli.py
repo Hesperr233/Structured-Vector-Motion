@@ -4,12 +4,15 @@ import argparse
 import copy
 import hashlib
 import json
+import os
 import sys
 import sysconfig
 from collections.abc import Sequence
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any, TextIO
 
+from ._directory_publication import publish_directory
 from .artifacts import ArtifactKind, ArtifactStore
 from .document import validate_document
 from .evaluator import DocumentError, Evaluator, Quality, canonical_bytes
@@ -672,9 +675,92 @@ def command_promote_components(args: argparse.Namespace) -> dict[str, Any]:
     return result
 
 
+def command_ingest_video(args: argparse.Namespace) -> dict[str, Any]:
+    from .video_ingestion import MAX_VIDEO_BYTES, VideoIngestionError, VideoSampling, ingest_video
+
+    output = Path(args.output_directory)
+    if os.path.lexists(output):
+        raise CliError("Video output directory must not already exist")
+    fps = None
+    if args.source_fps is not None:
+        parts = args.source_fps.split("/")
+        if len(parts) != 2:
+            raise CliError("source-fps must be NUMERATOR/DENOMINATOR")
+        fps = (int(parts[0]), int(parts[1]))
+    with Path(args.video).open("rb") as stream:
+        content = stream.read(MAX_VIDEO_BYTES + 1)
+    if len(content) > MAX_VIDEO_BYTES:
+        raise VideoIngestionError("Video input exceeds the 32 MiB limit")
+    artifacts = ArtifactStore()
+    source = artifacts.import_bytes(content, media_type="video/x-msvideo")
+    result = ingest_video(
+        artifacts,
+        source.document_reference(),
+        VideoSampling(tuple(args.frame_index), args.ticks_per_second, fps),
+    )
+    files = {"source.avi": source, "frame-manifest.json": result.manifest}
+    files.update(
+        {f"{frame.content_hash.removeprefix('sha256:')}.png": frame for frame in result.frames}
+    )
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(prefix=".svm-video-", dir=output.parent) as temporary:
+        staging = Path(temporary) / "bundle"
+        staging.mkdir()
+        for name, artifact in files.items():
+            (staging / name).write_bytes(artifact.content)
+        for name, artifact in files.items():
+            with (staging / name).open("rb") as stream:
+                digest = hashlib.file_digest(stream, "sha256").hexdigest()
+            if f"sha256:{digest}" != artifact.content_hash:
+                raise CliError(f"Staged video file does not match its Artifact: {name}")
+        try:
+            publish_directory(staging, output)
+        except FileExistsError as exc:
+            raise CliError("Video output directory must not already exist") from exc
+    return {
+        "manifest": result.manifest.document_reference(),
+        "output_directory": str(output),
+        "occurrences": list(result.occurrences),
+        "frame_count": len(result.frames),
+    }
+
+
+def command_demo_phase1(args: argparse.Namespace) -> dict[str, Any]:
+    from .phase1_demo import load_config, run_demo
+
+    root = Path(__file__).resolve().parents[1]
+    config = load_config(root, args.config)
+    return run_demo(root, config, Path(args.output_directory), replace=args.replace)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="svm", description="SVM v0.1 reference CLI")
     subparsers = parser.add_subparsers(dest="command", required=True)
+
+    video = subparsers.add_parser(
+        "ingest-video", help="extract explicit controlled AVI/FFV1 frames"
+    )
+    video.add_argument("video")
+    video.add_argument("--frame-index", type=int, action="append", required=True)
+    video.add_argument("--ticks-per-second", type=int, required=True)
+    video.add_argument(
+        "--source-fps", help="optional exact AVI FPS assertion: numerator/denominator"
+    )
+    video.add_argument("--output-directory", required=True)
+    video.set_defaults(handler=command_ingest_video)
+
+    demo = subparsers.add_parser(
+        "demo-phase1",
+        help="run the Controlled Video -> Editable SVM v0 demonstration",
+    )
+    demo.add_argument("--config", help="optional demo configuration locator")
+    demo.add_argument("--output-directory", required=True)
+    demo.add_argument(
+        "--replace",
+        action="store_true",
+        help="explicitly replace an existing demo output directory",
+    )
+    demo.set_defaults(handler=command_demo_phase1)
 
     validate = subparsers.add_parser("validate", help="validate schema and semantics")
     validate.add_argument("document", type=Path)

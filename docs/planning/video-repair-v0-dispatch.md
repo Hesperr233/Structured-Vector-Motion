@@ -9,13 +9,46 @@
 | 待实现能力 | 按下列门禁完成正式 CLI、独立验收与 SVM Motion 演示。 |
 | 未决问题 | 见本页 [G1 待决问题](#g1-待决问题)。 |
 
-仓库为 [Hesperr233/Structured-Vector-Motion](https://github.com/Hesperr233/Structured-Vector-Motion)。各线在独立 worktree/克隆核对实际分支、SHA、工作区状态。旧基线 `cf4815357909f4e462f26619d33e6bfcb1e16236` 仅供追踪。提交前核对真实上游，保留现有成果。集成时记录契约文档、实施和 CI 的各自 SHA。
+仓库为 [Gay-wushuang/Structured-Vector-Motion](https://github.com/Gay-wushuang/Structured-Vector-Motion)。各线在独立 worktree/克隆核对实际分支、SHA、工作区状态。旧基线 `cf4815357909f4e462f26619d33e6bfcb1e16236` 仅供追踪。提交前核对真实上游，保留现有成果。集成时记录契约文档、实施和 CI 的各自 SHA。
 
 ## 范围与契约来源
 
 [需求](../c-video-repair/requirements-v0.1.md)定义 A 固定 CI 合成素材（2 秒、24 帧、12/1 fps、256 × 256 RGB8 PNG）与 B 正式 SVM Motion 演示（真实 Document、5–10 秒、`MotionEvaluator`、FINAL 且当前、`SVGRenderer`、外部光栅化的连续 RGB8 帧）。两个里程碑分别提供证据。B 优先 12 fps、256 × 256，源场景需要其他规格时评审等比画布和整数采样方案。目标包括局部修复、闪烁抑制、拖影改善、外观稳定，以及视频导出和同步前后比较。
 
-[管线契约](../c-video-repair/pipeline-contract-v0.1.md)统一 CLI、输入、掩膜、输出与状态。[验收标准](../c-video-repair/acceptance-criteria-v0.1.md)是公式、阈值与测试口径的单一来源。[接入边界](../c-video-repair/integration-boundary.md)定义外部处理与 SVM 的权限边界。契约只维护在 `docs/c-video-repair/`。实践原型源见 [b310f57 的 prototype/video_restoration](https://github.com/Hesperr233/Structured-Vector-Motion/tree/b310f57e6a21562798f5ccad2a1897ba4d99c47e/prototype/video_restoration)。
+[管线契约](../c-video-repair/pipeline-contract-v0.1.md)统一 CLI、输入、掩膜、输出与状态。[验收标准](../c-video-repair/acceptance-criteria-v0.1.md)是公式、阈值与测试口径的单一来源。[接入边界](../c-video-repair/integration-boundary.md)定义外部处理与 SVM 的权限边界。契约只维护在 `docs/c-video-repair/`。实践原型源见 [b310f57 的 prototype/video_restoration](https://github.com/Gay-wushuang/Structured-Vector-Motion/tree/b310f57e6a21562798f5ccad2a1897ba4d99c47e/prototype/video_restoration)。
+
+## 上游状态校准（R3-001）
+
+本页校准历史分派记录与当前上游 `Gay-wushuang/Structured-Vector-Motion` 实际状态的偏差。上游 main 基线为 `1063d9c2b920bf7ec3162c5b85bda39ed02399b0`。
+
+### PR 状态
+
+| PR | 状态 | HEAD |
+| --- | --- | --- |
+| PR #1 | 已合并 | `dc2cac17ddbff6cb95d21a567e7e5f87c1f62029` |
+| PR #2 | 已合并 | `a8f211bea533c2101200db620fe6d8ee47b4ecf8` |
+| PR #3 | Open / Draft | `b6fb3fe3acc3b0a3f9079350d4f1ca85ea29531e` |
+
+PR #1、PR #2 的合并记录予以保留。PR #3 仍为 Draft，其分支文件不在本分派文档修改范围。
+
+### C 板块契约状态
+
+上游 main 中四份契约仍为 **DRAFT**：
+
+- `requirements-v0.1.md`：DRAFT。
+- `pipeline-contract-v0.1.md`：DRAFT。
+- `acceptance-criteria-v0.1.md`：DRAFT。
+- `integration-boundary.md`：DRAFT。
+
+上游 main 未包含正式 `g1-freeze.json` 与 `g1-holdout-seal.json`。个人 Fork（Hesperr233）的 G1 冻结状态不代表上游已冻结，本页不把上游标记为已冻结，也不自行将 DRAFT 改为 FROZEN。
+
+### Phase 1 与 C R1-002 的边界
+
+- Spec 59 是 S11D 视频摄取。
+- Spec 60 是 Phase 1 D1 冻结。
+- C R1-002 视频修复契约 G1 是另一套门禁。
+
+Phase 1 D1 PASS 不构成 C R1-002 G1 PASS，二者不得混淆。
 
 ## 工作线与执行顺序
 
