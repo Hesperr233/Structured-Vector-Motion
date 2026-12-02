@@ -3,17 +3,17 @@
 | 项目 | 内容 |
 | --- | --- |
 | 版本 | `c-video-repair-contract@0.1`，草案修订 `R1-002` |
-| 状态 | **DRAFT**，交策划线 G1 审核。 |
+| 状态 | G1 **FROZEN**，批准记录和验收口径见 [G1 记录](../c-video-repair/g1-freeze.json)。 |
 | 适用范围 | C 板块 Core 外实验及 G0–G3 的分派。SVM 长期首要目标仍为 Motion 动画编辑。 |
 | 已验证事实 | 初始文档分支 `agent/c-docs-r1` 为 `5561d8b59fb1d3ebd5544bacde88f387d3902100`。实践原型位于 `agent/c-impl-r1` 的 `b310f57e6a21562798f5ccad2a1897ba4d99c47e`。 |
 | 待实现能力 | 按下列门禁完成正式 CLI、独立验收与 SVM Motion 演示。 |
-| 未决问题 | 见本页 [G1 待决问题](#g1-待决问题)。 |
+| 未决问题 | G2 正式 CI 与 G3 独立签收。 |
 
 仓库为 [Gay-wushuang/Structured-Vector-Motion](https://github.com/Gay-wushuang/Structured-Vector-Motion)。各线在独立 worktree/克隆核对实际分支、SHA、工作区状态。旧基线 `cf4815357909f4e462f26619d33e6bfcb1e16236` 仅供追踪。提交前核对真实上游，保留现有成果。集成时记录契约文档、实施和 CI 的各自 SHA。
 
 ## 范围与契约来源
 
-[需求](../c-video-repair/requirements-v0.1.md)定义 A 固定 CI 合成素材（2 秒、24 帧、12/1 fps、256 × 256 RGB8 PNG）与 B 正式 SVM Motion 演示（真实 Document、5–10 秒、`MotionEvaluator`、FINAL 且当前、`SVGRenderer`、外部光栅化的连续 RGB8 帧）。两个里程碑分别提供证据。B 优先 12 fps、256 × 256，源场景需要其他规格时评审等比画布和整数采样方案。目标包括局部修复、闪烁抑制、拖影改善、外观稳定，以及视频导出和同步前后比较。
+[需求](../c-video-repair/requirements-v0.1.md)定义 A 固定 CI 合成素材（2 秒、24 帧、12/1 fps、256 × 256 RGB8 PNG）与 B 正式 SVM Motion 演示（真实 Document、候选 8 秒 / 96 帧 / 12 fps / 640 × 360 RGB8、`MotionEvaluator`、FINAL 且非 stale、`SVGRenderer`、resvg `0.44.0` 外部光栅化的连续 RGB8 帧）。两个里程碑分别提供证据。B 候选 profile 为 G1 提案，须经策划批准；源场景需要其他规格时评审等比画布和整数采样方案。目标包括局部修复、闪烁抑制、拖影改善、外观稳定，以及视频导出和同步前后比较。
 
 [管线契约](../c-video-repair/pipeline-contract-v0.1.md)统一 CLI、输入、掩膜、输出与状态。[验收标准](../c-video-repair/acceptance-criteria-v0.1.md)是公式、阈值与测试口径的单一来源。[接入边界](../c-video-repair/integration-boundary.md)定义外部处理与 SVM 的权限边界。契约只维护在 `docs/c-video-repair/`。实践原型源见 [b310f57 的 prototype/video_restoration](https://github.com/Gay-wushuang/Structured-Vector-Motion/tree/b310f57e6a21562798f5ccad2a1897ba4d99c47e/prototype/video_restoration)。
 
@@ -73,7 +73,7 @@ Phase 1 D1 PASS 不构成 C R1-002 G1 PASS，二者不得混淆。
 
 1. 在 Core 外实现 `ingest → repair → export`，接通 `evaluate`、`verify` 的外部入口和版本校验。独立 oracle、正式评分与 verify 验收逻辑由 CI 线维护。现有 `synthetic`、`demo` 和原型 `evaluate` 保留兼容行为，正式接口使用新的文件格式和输出目录。
 2. 保留可追回的原始源及退化快照。repair 仅接收退化 PNG、帧时间、显式掩膜和配置。公开掩膜的来源、写入授权、供体可靠性及保护域。可靠邻帧不足须原样保留并标 `UNRESOLVED`。
-3. 交付 A 开发样例及 B Motion 演示来源配置。B 记录 Document/Revision、逐帧 tick、FINAL 当前状态、SVG/PNG 哈希及固定光栅化工具。干净参考和退化真值交离线评测侧。
+3. 交付 A 开发样例及 B Motion 演示来源配置。B 记录 Document/Revision、逐帧 tick、FINAL 当前状态、SVG/PNG 哈希及固定光栅化工具 resvg `0.44.0`。干净参考和退化真值交离线评测侧。
 4. 分阶段提交状态和摘要。交付 `before.mp4`、`after.mp4`、`comparison.mp4`、前后无损 PNG、`run-manifest.json` 和复现命令。将实际依赖、实施 SHA、工具版本和未完成项交 CI；不能将原型 `partial` 或媒体 `verified` 写成验收通过。
 
 ## CI 线测试交接单
@@ -86,15 +86,49 @@ Phase 1 D1 PASS 不构成 C R1-002 G1 PASS，二者不得混淆。
 
 审查线查阅 AGENTS.md、README.md、[系统边界](../../spec/05-system-boundaries.md)、[Motion 语义](../../spec/21-motion-semantics.md)、[Motion 修订](../../spec/22-motion-revisions.md)、[受控光栅恢复](../../spec/58-explicit-multi-object-raster-recovery.md)，比对边界 diff、原片/真值隔离、源质量和候选 SHA，实看三路媒体与报告。使用 PASS / CHANGES_REQUIRED / BLOCKED 报告证据和阻断，不自行合并 main。
 
-## G1 待决问题
+## G1 冻结前的评审议题
 
 | 议题 | 草案决定或待验证 |
 | --- | --- |
-| 演示来源 | 选择确切的 Document/Revision、连续 tick、画布与外部光栅化工具。对 256 方形缩放做边缘/掩膜可见性检查，必要时提交等比方案。 |
+| 演示来源 | 选择确切的 Document/Revision 和连续 tick。候选画布 640 × 360、光栅化 resvg `0.44.0`，仍需策划批准；对候选画布做边缘/掩膜可见性检查，必要时提交等比方案。 |
 | S4/H4 和合成掩膜 | 先在开发集验证漂移可由许可静态样本观测、固定 G 不与目标轨迹重合、供体语义可独立构造。冻结留出 manifest 与保真检查规则。 |
-| 工具与媒体 | 确定跨平台 PNG 测试环境、至少一个固定 FFmpeg/libx264/ffprobe 组合、sRGB 色彩往返与逐帧 MAE/PSNR 试验结果、原片快照位置与保存周期。 |
+| 工具与媒体 | 确定跨平台 PNG 测试环境、至少一个固定 FFmpeg/libx264/ffprobe 组合、固定 resvg `0.44.0`、sRGB 色彩往返与逐帧 MAE/PSNR 试验结果、原片快照位置与保存周期。 |
 | 兼容期 | 确定保留原型调用方的期限以及显式迁移工具的归属。 |
 | 冻结记录 | 策划线确认公式修订、现有 30% 单项和 20% 组合及空间、运动、媒体门槛。开始留出后禁止下调阈值或重选区域。 |
+
+## G1 冻结记录
+
+策划线根据仓库用户在 Codex 中的书面委托，将 `497c08e1057ed1c1cbc6c5cc68af59c9404b4e90` 登记为 R1-002 冻结提案。下表与 [G1 记录](../c-video-repair/g1-freeze.json) 一起定义本轮正式验收。
+
+四份契约文件头部仍标记 DRAFT 是冻结时保留的历史提案状态，冻结状态以 [G1 记录](../c-video-repair/g1-freeze.json) 的 `state: FROZEN` 为准，详见 [G1 冻结状态说明](../c-video-repair/g1-freeze-status.md)。G2 集成状态见 [R1-002 G2 状态记录](../c-video-repair/r1-002-g2-status.md)。
+
+| 字段 | 冻结值 |
+| --- | --- |
+| 契约版本 | `c-video-repair-contract@0.1` |
+| 文档 SHA | 提案提交 `497c08e1057ed1c1cbc6c5cc68af59c9404b4e90` 与四份契约文件的准确摘要见 [G1 记录](../c-video-repair/g1-freeze.json)。 |
+| A Profile | 2 秒 / 24 帧 / 12/1 fps / 256 × 256 RGB8 PNG |
+| B Profile | 8 秒 / 96 帧 / 12/1 fps / 640 × 360 RGB8 PNG / FINAL 非 stale / `SVGRenderer` / resvg `0.44.0`。独立只读 Document 的文件 SHA 与 12 ticks/s 下的连续 tick 0–95 见 [G1 记录](../c-video-repair/g1-freeze.json)。 |
+| 指标公式 | M1–M4、Q1–Q10、T1–T7、X1–X15 的公式 ID（`cvr-metric-*@0.1-r1.002`）与定义见[验收标准](../c-video-repair/acceptance-criteria-v0.1.md) |
+| 阈值 | 单项改善 ≥ 30%、组合 ≥ 20%；Q/T/X/V 各护栏门槛见[验收标准](../c-video-repair/acceptance-criteria-v0.1.md) |
+| 留出数据 SHA | [H1–H5 封存清单](../c-video-repair/g1-holdout-seal.json)记录独立生成器、seed、输入、写入授权、配置、参考和评分掩膜的 SHA。 |
+| 工具版本 | Ubuntu 正式候选工具和 Windows 开发校准环境分别登记在 [G1 记录](../c-video-repair/g1-freeze.json)。 |
+| 策划批准 | 已登记。具体审批范围、审批时间和冻结摘要见 [G1 记录](../c-video-repair/g1-freeze.json)。 |
+
+留出包可独立重建。在文档检出中使用含 NumPy 的 Python 运行下列命令。输出目录必须是新目录。生成器在发布目录前核对封存 SHA。每例的 `source/`、`masks/` 和 `config.json` 为修复输入。`reference/` 仅供离线评分。
+
+```powershell
+python tools/video_repair_r1_holdout.py build --output build/r1-002-holdouts --seal docs/c-video-repair/g1-holdout-seal.json
+```
+
+封存前仅核对输入下界、参考轮廓分割和包的读回，未运行任何 H 场景的修复。B 开发样例的候选轮廓规则 `cvr-b-authored-palette@1` 根据已知场景配色分别分割每帧修复 RGB，实测最小 IoU 为 0.99867，最大质心误差为 0.110 px。
+
+`g1-freeze.json` 的 `approval` 记录批准人、审批时间、提案提交、`holdout_seal_sha256` 与 `policy_sha256`。`policy_sha256` 是去掉 `state` 与 `approval` 后的规范 JSON 摘要，覆盖契约文件、留出清单、B 来源与工具。正式留出验收使用这份冻结记录及其封存清单。G2 与 G3 分别记录 CI 结果与签收。
+
+B 的评分区域摘要覆盖所有角色。每个角色记录掩膜的时序类型和按帧顺序排列的像素摘要。摘要使用规范 JSON，独立 CI 从实际评分的掩膜重算，以便更换实现 SHA 时仍可核对同一套评分区域。
+
+B 的输入包与授权掩膜清单使用 Ubuntu 固定工具组实际重放的字节摘要。Windows 开发校准产生的包字节不同。独立 CI 仍逐帧重放同一 Document，并校验像素与评分区域摘要。[Ubuntu 开发证据](https://github.com/Hesperr233/Structured-Vector-Motion/actions/runs/45944429654/artifacts/15173978955)
+
+A 组合开发样例采用可测量的拖影强度后，原 CRF 16 在独立解码中最低为 39.972 dB。CRF 12 的同源逐帧重跑最低为 40.321 dB。提案采用 CRF 12，保留逐帧 MAE 与 PSNR 门槛，并登记解码换算方式。
 
 ## 仓库卫生与旧日志
 
